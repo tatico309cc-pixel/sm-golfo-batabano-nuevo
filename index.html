@@ -1,80 +1,35 @@
 <!doctype html>
 <html lang="es">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#0b3554">
-<title>SM-GOLFO-BATABANÓ</title>
-<link rel="manifest" href="./manifest.webmanifest">
-<link rel="icon" href="./icon-192.png">
-<link rel="stylesheet" href="./styles.css">
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0b3854"><meta name="description" content="Evaluación meteorológica de seguridad de navegación en el Golfo de Batabanó">
+  <link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="styles.css">
+  <title>SM-GOLFO-BATABANÓ</title>
 </head>
 <body>
-<header><div class="brand">SM</div><div><h1>SM-GOLFO-BATABANÓ</h1><p>Sistema de apoyo a la seguridad de la navegación</p></div><span id="net" class="status">Comprobando conexión…</span></header>
-<nav id="tabs">
-<button data-tab="analisis" class="active">Análisis</button><button data-tab="registros">Registros</button><button data-tab="config">Configuración</button><button data-tab="ayuda">Ayuda</button>
-</nav>
+<header class="topbar"><div class="brandmark">SM</div><div><div class="appname">SM-GOLFO-BATABANÓ</div><div class="subtitle">Evaluación meteorológica · Apoyo a la seguridad de navegación</div></div><button id="installBtn" class="quiet hidden">Instalar</button></header>
 <main>
-<section id="analisis" class="pane active">
-<div class="intro"><h2>Evaluación hidrometeorológica</h2><p>Introduzca el pronóstico oficial por sectores y compare sus valores con los límites operacionales configurados por la Administración.</p></div>
-<form id="weatherForm">
-<div class="grid">
-<label>Fecha y hora de emisión del pronóstico<input name="fecha" type="datetime-local" required></label>
-<label>Inicio de validez<input name="validezDesde" type="datetime-local"></label>
-<label>Fin de validez<input name="validezHasta" type="datetime-local"></label>
-<label>Sentido de navegación<select name="sentido"><option>Nueva Gerona → Batabanó</option><option>Batabanó → Nueva Gerona</option><option>Operación en Cayo Largo</option></select></label>
-</div>
-<h3>Zonas meteorológicas comprendidas</h3>
-<p class="notice">Seleccione todas las zonas que atraviesa la ruta o que intervienen en la operación. La sectorización es aproximada y representa áreas de referencia; no constituye una delimitación por coordenadas.</p>
-<div class="zone-select" id="zoneSelect">
-<label><input type="checkbox" name="zonas" value="A"> Zona A</label>
-<label><input type="checkbox" name="zonas" value="B"> Zona B</label>
-<label><input type="checkbox" name="zonas" value="C"> Zona C</label>
-<label><input type="checkbox" name="zonas" value="D"> Zona D</label>
-<label><input type="checkbox" name="zonas" value="F"> Zona F</label>
-</div>
-<div id="zoneForms" class="zone-forms"><p class="muted">Seleccione una o varias zonas para introducir sus datos meteorológicos.</p></div>
-<h3>Observaciones generales de la travesía</h3>
-<label>Restricciones, condiciones adicionales y observaciones<textarea name="observacionesGenerales" rows="3"></textarea></label>
-<div class="actions"><button class="primary" type="button" id="evaluateBtn">Evaluar</button><button class="primary" type="button" id="saveEvaluationBtn" disabled>Guardar evaluación</button><button type="button" id="clearForm">Limpiar</button></div>
-<p id="saveStatus" class="notice" aria-live="polite"></p>
-</form>
-<div id="result" class="result" aria-live="polite"><h3>Resultado de la evaluación</h3><p>Complete los datos del pronóstico para obtener una evaluación.</p></div>
-</section>
-<section id="registros" class="pane">
-<div class="section-head"><div><h2>Registros guardados</h2><p>Los registros se conservan en este dispositivo.</p></div><div class="actions"><button id="exportData">Exportar respaldo</button><label class="filebtn">Importar respaldo<input id="importData" type="file" accept="application/json"></label></div></div>
-<div class="actions"><button id="testStorage" type="button">Probar almacenamiento</button></div>
-<p id="storageStatus" class="notice" aria-live="polite">Comprobando almacenamiento local…</p>
-<div id="records" class="records">No hay registros guardados.</div>
-</section>
-<section id="config" class="pane">
-<h2>Configuración operacional</h2>
-<p>Guarde los límites que la Administración haya establecido. Estos valores se aplicarán como referencia inicial al completar un análisis.</p>
-<form id="configForm">
-<div class="grid">
-<label>Viento máximo de referencia (nudos)<input name="limViento" type="number" min="0" step="0.1"></label>
-<label>Altura máxima de olas (m)<input name="limOlas" type="number" min="0" step="0.1"></label>
-</div>
-<label>Notas normativas<textarea name="normativa" rows="3" placeholder="DSIM Instrucción 5/2008 y disposiciones vigentes de la Administración"></textarea></label>
-<button class="primary" type="submit">Guardar configuración</button>
-</form>
-<div class="notice"><strong>Referencia de trabajo:</strong> DSIM Instrucción 5 de 2008, según la documentación indicada por el usuario como vigente. No se incorpora la Instrucción 1/2025.</div>
-<h3>Puertos y calados</h3>
-<p>Los valores de calado deben cargarse desde el Libro de Calados vigente de cada puerto; no se precargan cifras no verificadas.</p>
-<div class="grid">
-<label>Nueva Gerona — calado / observaciones<textarea id="calGerona" rows="2"></textarea></label>
-<label>Surgidero de Batabanó — calado / observaciones<textarea id="calBatabano" rows="2"></textarea></label>
-<label>Cayo Largo — calado / observaciones<textarea id="calCayo" rows="2"></textarea></label>
-</div>
-<button id="savePorts" class="primary">Guardar datos de puertos</button>
-</section>
-<section id="ayuda" class="pane">
-<h2>Uso y protección de los datos</h2>
-<ol><li>Introduzca el pronóstico emitido por el Centro de Pronóstico correspondiente.</li><li>Seleccione una o varias zonas meteorológicas (A, B, C, D y F).</li><li>Introduzca viento, dirección, oleaje y límites aplicables en cada zona.</li><li>Revise la evaluación y genere el informe.</li><li>Exporte periódicamente un respaldo JSON desde «Registros».</li></ol>
-<div class="notice"><strong>Importante:</strong> esta aplicación es una herramienta de apoyo. No sustituye el pronóstico oficial, las órdenes de la Administración, la evaluación del Capitán ni las disposiciones normativas vigentes. Si falta un límite o dato crítico, la evaluación se considera incompleta y no autoriza la navegación.</div>
-<p><strong>Modo sin conexión:</strong> después de abrir la aplicación una vez con Internet, el navegador guardará los archivos locales. La primera instalación requiere conexión y una recarga.</p>
-</section>
+  <nav class="tabs" aria-label="Secciones"><button class="tab active" data-tab="evaluate">Evaluación</button><button class="tab" data-tab="history">Historial <span id="historyCount" class="count">0</span></button><button class="tab" data-tab="backup">Respaldo</button><button class="tab" data-tab="rules">Criterios</button></nav>
+  <section id="evaluateTab" class="tabpage active">
+    <div class="notice"><strong>Herramienta de apoyo.</strong> No constituye autorización para navegar ni sustituye el pronóstico oficial o la decisión de la autoridad marítima.</div>
+    <form id="evalForm" autocomplete="off">
+      <section class="panel"><div class="panelhead"><h2>1. Evaluación y buque</h2><span class="pill">Datos temporales</span></div>
+        <div class="grid two"><label>Ruta / operación<select id="route"><option value="Travesía completa — Nueva Gerona ↔ Surgidero de Batabanó">Travesía completa — Nueva Gerona ↔ Surgidero de Batabanó</option><option value="Nueva Gerona → Surgidero de Batabanó">Nueva Gerona → Surgidero de Batabanó</option><option value="Surgidero de Batabanó → Nueva Gerona">Surgidero de Batabanó → Nueva Gerona</option><option value="Operación que involucra Cayo Largo">Operación en Fondeadero Internacional de Cayo Largo del Sur</option><option value="Otra ruta en el Golfo de Batabanó">Otra ruta en el Golfo de Batabanó</option></select></label><label>Derrota recomendada<select id="routeVariant"><option value="">Seleccione Sudeste o Noroeste…</option><option value="SE">Derrota Sudeste (Canal de Monterrey)</option><option value="NW">Derrota Noroeste (Canal del Hacha)</option><option value="NA">No aplica</option></select></label><label>Fecha y hora local de la evaluación<input id="evalDate" type="datetime-local" required></label></div>
+        <div class="grid three"><label>Nombre / identificación del buque<input id="vesselName" type="text" placeholder="Nombre o matrícula" required></label><label>Tipo real de buque<input id="vesselType" type="text" list="vesselTypes" placeholder="Especifique el tipo real" required><datalist id="vesselTypes"><option value="Monocasco"><option value="Catamarán"><option value="Aerodeslizador"><option value="Pasaje"><option value="Carga"><option value="Pesca"><option value="Remolcador"><option value="Pesquero"><option value="Transbordador"><option value="Patrullero"><option value="Otro tipo"></datalist></label><label>Arqueo bruto (AB)<input id="ab" type="number" min="0" step="0.01" placeholder="AB"></label><label>Eslora (m)<input id="lengthM" type="number" min="0.01" step="0.01" placeholder="Metros"></label><label>Fuente del pronóstico<input id="forecastSource" type="text" placeholder="Centro de Pronósticos / boletín" required></label><label>Emisión y período de validez del pronóstico<input id="forecastValidity" type="text" placeholder="Fecha/hora de emisión y período válido" required></label></div><p class="muted">Para los demás tipos, complete AB y eslora; si un valor conocido ya demuestra AB < 100 o eslora < 24 m, se permite evaluar provisionalmente como ESPECIAL. Catamaranes y aerodeslizadores se clasifican ESPECIAL por tipo. El tipo real, la fuente y la vigencia del pronóstico son obligatorios. Si falta una dimensión, la evaluación queda INCOMPLETA y no puede guardarse.</p>
+      </section>
+      <section class="panel"><div class="panelhead"><h2>2. Sectores de pronóstico</h2><span class="pill">A · B · C · D · F</span></div><p class="muted">Seleccione manualmente los sectores que cubren la derrota y registre viento y altura de ola por separado. Ningún sector aparece seleccionado inicialmente: marque solo los que cubren la derrota y registre sus datos. La sectorización es aproximada y no se asignan sectores automáticamente por coordenadas. No existe sector E.</p>
+        <div class="actions sectoractions"><button type="button" id="sectorToggleBtn" class="quiet">Marcar todos</button></div><div class="sectorgrid" id="sectorGrid"></div>
+      </section>
+      <section class="panel"><div class="panelhead"><h2>3. Accesos / operaciones del Libro de Calados</h2><span class="pill">Solo meteorología</span></div><p class="muted">Los accesos que forman parte de las rutas conocidas se seleccionan automáticamente y no pueden omitirse. Vincule cada uno al sector cuyo viento corresponda. Revise también las instalaciones/operaciones adicionales que apliquen a su maniobra.</p><p id="routeAccessHint" class="route-access-hint" aria-live="polite"></p><div id="accessList" class="accesslist"></div><label class="access-review"><input id="accessReviewConfirmed" type="checkbox"><span><strong>Confirmo que revisé el catálogo del Libro de Calados y seleccioné todos los accesos/operaciones locales aplicables a esta ruta.</strong><small>Si no corresponde ninguno de los accesos del catálogo, marque igualmente esta confirmación después de revisarlo.</small></span></label><p class="muted">No se evalúan restricciones no meteorológicas de eslora máxima de acceso, calado, desplazamiento, remolcadores, horario ni otros factores. La eslora se utiliza solo para la clasificación del Art. 4 DSIM. Las fechas de certificados no se utilizan para restringir la navegación.</p></section>
+      <section class="panel"><label>Observaciones del analista<textarea id="notes" rows="3" placeholder="Observaciones del pronóstico, incertidumbres, fuente, etc."></textarea></label></section>
+      <div class="actions"><button type="button" id="evaluateBtn" class="primary">Evaluar condiciones</button><button type="button" id="resetBtn" class="secondary">Nueva evaluación / limpiar formulario</button></div><p id="evaluationState" class="muted" aria-live="polite"></p>
+    </form>
+    <section id="resultPanel" class="panel result hidden" aria-live="polite"><div class="panelhead"><h2>Resultado de la evaluación</h2><span id="statusBadge" class="status"></span></div><div id="resultSummary"></div><div id="resultDetails"></div><div class="actions"><button id="saveBtn" class="primary" disabled>Guardar evaluación</button><button id="docxBtn" class="secondary" disabled>Generar reporte DOCX</button></div><p id="saveHint" class="muted"></p></section>
+  </section>
+  <section id="historyTab" class="tabpage"><section class="panel"><div class="panelhead"><h2>Evaluaciones guardadas</h2><button id="refreshHistory" class="quiet">Actualizar</button></div><p class="muted">Los registros se guardan localmente en este dispositivo. No se reemplazan automáticamente ni se eliminan al crear una evaluación nueva.</p><div id="historyList"></div></section></section>
+  <section id="backupTab" class="tabpage"><section class="panel"><h2>Respaldo y restauración</h2><p>Exporta una copia JSON de los registros. Importar combina registros por identificador y no borra los que ya existen.</p><div class="actions"><button id="exportBtn" class="primary" disabled>Exportar respaldo JSON</button><label class="filebutton secondary">Importar respaldo JSON<input id="importFile" type="file" accept="application/json,.json" disabled></label></div><div id="backupMessage" class="muted"></div></section></section>
+  <section id="rulesTab" class="tabpage"><section class="panel"><h2>Criterios normativos y límites meteorológicos</h2><h3>DSIM Instrucción 5/2008 · Artículos 2 y 4</h3><p>El Art. 2 establece dos derrotas recomendadas: Sudeste, que pasa por Canal de Monterrey, y Noroeste, que pasa por Canal del Hacha. En la evaluación de travesía debe seleccionarse la variante prevista. La regla meteorológica local F4 de Canal de Monterrey solo se aplica a la Derrota Sudeste. En el texto revisado del Libro de Calados 2026 no se identificó una regla meteorológica local específica para Canal del Hacha; el prototipo no inventa un límite y aplica la evaluación general del Art. 4 por sectores. Si ida y regreso utilizan derrotas distintas, realice una evaluación por variante.</p><p>La clasificación especial se aplica si <strong>AB &lt; 100 o eslora &lt; 24 m</strong>, o si se indica catamarán/aerodeslizador. La categoría general requiere AB ≥ 100 y eslora ≥ 24 m.</p><div class="rulegrid"><div><strong>Especial</strong><p>Viento: prohibición si supera F4 (operacionalmente &gt;16 kn; 17 kn activa).<br>Oleaje: prohibición si supera Douglas F3 (altura &gt;1,25 m).</p></div><div><strong>General</strong><p>Viento: prohibición si supera F5 (operacionalmente &gt;21 kn; 22 kn activa).<br>Oleaje: prohibición si supera Douglas F4 (altura &gt;2,50 m).</p></div></div><p><strong>Regla lógica:</strong> viento <em>o</em> oleaje excedido en cualquier sector seleccionado produce PROHIBIDO. “Superior a” es estrictamente mayor; la igualdad no se considera excedida.</p><h3>Libro de Calados 2026 · límites meteorológicos codificados</h3><ul><li>Batabanó: Pasa de la Manteca y Canal Monterrey — F4.</li><li>Batabanó: Muelle Cometas Sur/Norte, Manuel Porto Dapena (carga general) y Ro/Ro — F3.</li><li>Nueva Gerona: Canal Siguanea y Río Las Casas — F5.</li><li>Cayo Largo del Sur: Fondeadero internacional — F5.</li></ul><p>En el formulario se usan los máximos Beaufort como equivalentes de viento en nudos: F3 ≤9.71 kn (18 km/h convertido y redondeado hacia abajo); F4 ≤16 kn; F5 ≤21 kn. Un valor superior genera restricción para ese acceso/operación, no automáticamente prohibición de toda la ruta. El anexo de remolcadores utiliza F5 (20 kn) como hipótesis de cálculo de la tracción a punto fijo; la aplicación no calcula la suficiencia de remolcadores ni interpreta esa hipótesis como prohibición general de navegación.</p><h3>Estados</h3><ul><li><strong>PROHIBIDO:</strong> se excede Art. 4 en al menos un sector.</li><li><strong>INCOMPLETO:</strong> falta dato requerido en cualquier sector seleccionado o acceso vinculado (salvo que ya exista prohibición).</li><li><strong>RESTRICCIÓN:</strong> acceso seleccionado excede su límite local y los datos restantes están completos.</li><li><strong>PRECAUCIÓN:</strong> uno o más parámetros están exactamente en el límite máximo.</li><li><strong>SIN RESTRICCIÓN DETECTADA:</strong> no se encontraron excedencias en los datos ingresados; no es autorización.</li></ul><p class="muted">Los valores numéricos Beaufort/Douglas son interpretación operativa acordada para el prototipo; deben cotejarse con la copia normativa consolidada y escala oficial antes de uso institucional.</p></section></section>
 </main>
-<footer>SM-GOLFO-BATABANÓ · Versión inicial reconstruida · Datos almacenados localmente</footer>
-<script src="./app.js"></script>
+<footer>SM-GOLFO-BATABANÓ · versión candidata v0.5.12 · prueba de funcionamiento sin conexión pendiente</footer>
+<script type="module" src="app.js"></script>
 </body></html>

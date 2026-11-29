@@ -1,0 +1,8 @@
+{
+  "type": "module",
+  "scripts": {
+    "test": "node tests/test_engine.mjs && node tests/test_docx.mjs && node tests/test_app_static.mjs && node tests/test_sw.mjs"
+  },
+  "private": true,
+  "version": "0.5.12"
+}
