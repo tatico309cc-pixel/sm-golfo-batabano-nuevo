@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {evaluate,classifyVessel,testBoundaryCases,SECTORS,ACCESS_CATALOG,BEAUFORT_MAX_KNOTS,ENGINE_VERSION,ROUTES,ROUTE_VARIANTS,ROUTE_COMMON_ACCESS_IDS,ROUTE_ACCESS_REQUIREMENTS,makeRecord} from '../engine.js';
 const run = input => evaluate({route:ROUTES.OTHER,routeVariant:'NA',accessReviewConfirmed:true,forecastSource:'Fuente de prueba',forecastValidity:'Validez de prueba',...input});
-assert.equal(ENGINE_VERSION,'0.5.12');
+assert.equal(ENGINE_VERSION,'0.5.13');
 assert.deepEqual(SECTORS,['A','B','C','D','F']);
 assert.equal(ACCESS_CATALOG.length,9);
 assert.ok(Object.isFrozen(ACCESS_CATALOG) && ACCESS_CATALOG.every(Object.isFrozen), 'el catálogo de reglas locales debe ser inmutable');
@@ -138,9 +138,9 @@ assert.equal(invalidForecastType.status,'INCOMPLETO','la fuente debe ser texto, 
 const missingVesselType=run({vessel:{type:'',ab:100,lengthM:24},sectors:[{sector:'C',windKnots:10,wavesM:1}],accesses:[]});
 assert.equal(missingVesselType.status,'INCOMPLETO','el tipo real de buque es obligatorio');
 const newRecord=makeRecord({forecastSource:'Fuente',forecastValidity:'Validez',vessel:{type:'Buque de apoyo',ab:100,lengthM:24},sectors:[],accesses:[]},{});
-assert.equal(newRecord.engineVersion,'0.5.12');
-assert.equal(newRecord.input.engineVersion,'0.5.12');
-assert.equal(newRecord.result.engineVersion,'0.5.12');
+assert.equal(newRecord.engineVersion,'0.5.13');
+assert.equal(newRecord.input.engineVersion,'0.5.13');
+assert.equal(newRecord.result.engineVersion,'0.5.13');
 
 // Las reglas locales se resuelven por ID inmutable del catálogo; no se acepta un acceso inventado.
 const unknownAccess=run({vessel:{ab:100,lengthM:24,type:'Monocasco'},sectors:[{sector:'C',windKnots:10,wavesM:1}],accesses:[{id:'acceso_falso',name:'Falso',limitF:5,sector:'C'}]});

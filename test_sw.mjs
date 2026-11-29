@@ -43,9 +43,9 @@ let installPromise;
 listeners.get('install')({waitUntil(p){installPromise=p;}});
 await installPromise;
 assert.ok(skipWaitingCalled);
-const current='sm-golfo-v0512-cache';
+const current='sm-golfo-v0513-cache';
 assert.ok(store.has(current));
-for (const asset of ['./','./index.html','./styles.css','./app.js','./engine.js','./docx.js','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png']) assert.ok((await caches.match(asset)), `precache missing ${asset}`);
+for (const asset of ['./','./index.html','./styles.css','./app.js','./engine.js','./docx.js','./legacy.js','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png']) assert.ok((await caches.match(asset)), `precache missing ${asset}`);
 
 await caches.open('sm-golfo-old-cache');
 const unrelated=await caches.open('unrelated-cache');

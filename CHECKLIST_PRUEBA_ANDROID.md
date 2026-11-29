@@ -1,4 +1,4 @@
-# Lista de aceptación externa — SM-GOLFO-BATABANÓ v0.5.12
+# Lista de aceptación externa — SM-GOLFO-BATABANÓ v0.5.13
 
 Esta lista debe completarse en un navegador real y un teléfono Android antes de declarar aceptación operacional.
 
@@ -29,17 +29,24 @@ Esta lista debe completarse en un navegador real y un teléfono Android antes de
 - [ ] “Otra ruta” exige revisar el catálogo y confirmar todos los accesos aplicables; si ninguno aplica, se confirma expresamente.
 - [ ] Sin confirmación de revisión de accesos, la evaluación queda INCOMPLETA y no se puede guardar.
 
+## Migración y conservación del historial v0.2.0
+- [ ] En el mismo origen del sitio anterior, verificar que la primera apertura copia los registros de IndexedDB `sm-golfo-batabano` / `records` a la sección de archivo v0.2.0.
+- [ ] Confirmar que la base y tienda originales permanecen intactas y que reiniciar no duplica registros.
+- [ ] Si el origen cambió o la migración automática no encuentra la base antigua, importar el JSON exportado desde v0.2.0.
+- [ ] Verificar que cada parte antiguo aparece como **NO EVALUADO**, conserva sus datos y no se convierte en evaluación de ruta.
+- [ ] Exportar un JSON v0.5.13 y confirmar que incluye `records` y `legacyRecords`; reimportarlo sin duplicados.
+
 ## Historial y trazabilidad
-- [ ] Un expediente nuevo guarda `engineVersion: 0.5.12`.
+- [ ] Un expediente nuevo guarda `engineVersion: 0.5.13`.
 - [ ] Un expediente histórico sin versión muestra advertencia en historial y DOCX.
-- [ ] Guardar, cerrar el navegador y volver a abrir conserva los registros (IndexedDB nativo).
+- [ ] Guardar, cerrar el navegador y volver a abrir conserva evaluaciones y archivo heredado (IndexedDB nativo).
 - [ ] Exportar JSON, borrar solo una copia de prueba e importar recupera registros sin duplicar ni borrar los existentes.
 - [ ] El DOCX nuevo muestra versión de motor, fuente, validez, sectores, accesos y estado.
 - [ ] El DOCX histórico sin versión advierte que el motor original no puede identificarse.
 
 ## PWA y Android
 - [ ] Publicar por HTTPS y comprobar registro/activación del Service Worker.
-- [ ] Confirmar que `sm-golfo-v0512-cache` contiene el shell y los recursos necesarios.
+- [ ] Confirmar que `sm-golfo-v0513-cache` contiene el shell y los recursos necesarios.
 - [ ] Confirmar que los cinco sectores A, B, C, D y F aparecen sin seleccionar y que el operador debe marcar los aplicables.
 - [ ] Importar un JSON de prueba con un ID de acceso desconocido y verificar INCOMPLETO.
 - [ ] Todo registro nuevo importado desde JSON debe mostrar advertencia de expediente importado no autenticado en historial y DOCX.

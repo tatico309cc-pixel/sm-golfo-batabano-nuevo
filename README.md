@@ -1,18 +1,19 @@
-# SM-GOLFO-BATABANÓ · versión candidata v0.5.12
+# SM-GOLFO-BATABANÓ · versión candidata v0.5.13
 
 Aplicación web progresiva para apoyar la evaluación meteorológica de la seguridad de la navegación en el Golfo de Batabanó. Esta versión incorpora correcciones de reglas locales, validación de datos de entrada, trazabilidad del motor y manejo offline del Service Worker. **Sigue siendo candidata técnica**: no se declara aceptada ni probada en un teléfono Android real.
 
 ## Componentes
 - `index.html`, `styles.css`, `app.js`: interfaz en español, formulario, evaluación, historial y respaldo.
-- `engine.js`: motor meteorológico; versión identificada como **0.5.12**.
+- `engine.js`: motor meteorológico; versión identificada como **0.5.13**.
 - `docx.js`: generación local de informes DOCX.
-- `sw.js`: caché PWA versionada `sm-golfo-v0512-cache`; fallback HTML solo para navegación y respuesta HTTP 503 cuando falta un recurso estático sin conexión.
+- `legacy.js`: recuperación y normalización del archivo meteorológico de la versión 0.2.0, sin recalcular sus datos.
+- `sw.js`: caché PWA versionada `sm-golfo-v0513-cache`, que incluye `legacy.js`; fallback HTML solo para navegación y respuesta HTTP 503 cuando falta un recurso estático sin conexión.
 - `manifest.webmanifest`, `icons/`: metadatos e iconos de instalación.
-- `tests/`: pruebas de motor, DOCX, interfaz estática, Service Worker simulado y harness de UI.
+- `tests/`: cinco suites Node (motor, DOCX, migración heredada, interfaz estática y Service Worker simulado) más harness de UI.
 
 ## Probar en computadora
 1. Descomprima el paquete.
-2. Entre en `SM-GOLFO-BATABANO-v0.5.12`.
+2. Entre en `SM-GOLFO-BATABANO-v0.5.13`.
 3. Ejecute `python3 -m http.server 8080`.
 4. Abra `http://localhost:8080` en un navegador compatible.
 5. Para verificar el Service Worker en un entorno real, publique en HTTPS, cargue todos los recursos, confirme el registro y pruebe una recarga sin conexión. Esa prueba real no se ha completado en este entorno.
@@ -76,13 +77,17 @@ La aplicación no evalúa límites no meteorológicos del Libro (eslora máxima 
 - **SIN RESTRICCIÓN DETECTADA:** no se identifican excedencias con los datos introducidos; no equivale a autorización para navegar.
 
 ## Historial, motor y respaldo
-- Cada expediente nuevo registra `engineVersion: 0.5.12` en el registro, la entrada y el resultado.
+- **Compatibilidad de historial v0.2.0:** la base actual `SM_GOLFO_BATABANO_VNEXT` conserva la tienda `evaluations` y ahora sube de versión IndexedDB 1 a 2 para añadir una tienda separada `legacyWeatherRecords`. No se borra ni se reemplaza el historial de evaluaciones existente.
+- En el mismo origen HTTPS, el primer arranque intenta leer la antigua base `sm-golfo-batabano`, tienda `records`, y el respaldo localStorage `sm-golfo-records`. Copia los partes a la nueva tienda de archivo; deja intactos los datos originales y evita duplicados por identificador.
+- Los partes v0.2.0 aparecen como **NO EVALUADO**. Se conservan fuente, fecha, sector, viento, estado de la mar y observaciones. No se inventa una ruta, no se recalculan los valores y no se convierten en una evaluación meteorológica nueva.
+- El respaldo JSON `formatVersion: 2` contiene `records` (evaluaciones) y `legacyRecords` (archivo v0.2.0). También se acepta el formato antiguo v0.2.0 con una lista `records`; los partes se incorporan al archivo y se marcan como importados no autenticados. Si se instala bajo otro origen, la base IndexedDB anterior no es accesible: importe el JSON antiguo guardado por el usuario.
+- Cada expediente nuevo registra `engineVersion: 0.5.13` en el registro, la entrada y el resultado.
 - Las reglas locales se resuelven por el ID de los nueve accesos del catálogo. Los identificadores desconocidos quedan INCOMPLETOS; si un respaldo altera el límite de un acceso conocido, se aplica el límite canónico y se advierte la discrepancia.
 - Sectores o accesos duplicados dejan la evaluación INCOMPLETA, pero se comprueban todos los valores meteorológicos conocidos para no ocultar una excedencia.
 - Los expedientes históricos importados sin versión se conservan sin recalcular. El historial y el DOCX muestran una advertencia de versión no registrada.
 - Todo expediente nuevo incorporado desde JSON se marca como importado no verificado. La aplicación no dispone de firma digital ni puede autenticar la autoría o integridad del respaldo; coteje el original antes de usarlo como evidencia. Los expedientes importados en versiones anteriores y ya presentes en IndexedDB pueden carecer de esta marca y no son identificables retroactivamente.
 - IndexedDB local conserva el nombre de base y almacén heredados (`SM_GOLFO_BATABANO_VNEXT`, `evaluations`) para facilitar continuidad del historial.
-- Exportar crea un respaldo JSON. Importar combina por ID, omite duplicados y rechaza estructuras inválidas, incluidos elementos malformados dentro de las listas de sectores, accesos y hallazgos; no borra los registros existentes. Todo registro incorporado desde JSON queda marcado como **importado no verificado** en el historial y en su DOCX, porque el respaldo no está firmado y la aplicación no puede autenticar su autoría ni integridad. Los registros que ya estaban en el historial antes de v0.5.11 no pueden identificarse retroactivamente como importados si no conservan una marca de origen.
+- Exportar crea un respaldo JSON de evaluaciones y partes heredados. Importar combina por ID, omite duplicados y rechaza estructuras inválidas, incluidos elementos malformados dentro de las listas de sectores, accesos y hallazgos; no borra los registros existentes. Todo registro incorporado desde JSON queda marcado como **importado no verificado** en el historial y en su DOCX, porque el respaldo no está firmado y la aplicación no puede autenticar su autoría ni integridad. Los registros que ya estaban en el historial antes de v0.5.11 no pueden identificarse retroactivamente como importados si no conservan una marca de origen.
 - Si IndexedDB no está disponible, se puede evaluar y generar DOCX, pero no guardar ni respaldar.
 
 ## Pruebas automatizadas
@@ -90,7 +95,7 @@ La aplicación no evalúa límites no meteorológicos del Libro (eslora máxima 
 npm test
 python3 tests/test_ui_harness.py
 ```
-`npm test` ejecuta cuatro suites Node: motor, DOCX, UI estática y Service Worker simulado. Para el harness UI, instale Playwright y Chromium (`python3 -m pip install playwright` y `python3 -m playwright install chromium`). El harness usa `about:blank` e IndexedDB simulado; no equivale a una prueba E2E real de navegador/origen.
+`npm test` ejecuta cinco suites Node: motor, DOCX, UI estática y Service Worker simulado. Para el harness UI, instale Playwright y Chromium (`python3 -m pip install playwright` y `python3 -m playwright install chromium`). El harness usa `about:blank` e IndexedDB simulado; no equivale a una prueba E2E real de navegador/origen.
 
 ## Limitaciones
 - No descarga pronósticos ni valida su autenticidad, vigencia real o cobertura temporal.

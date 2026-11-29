@@ -1,5 +1,5 @@
-const CACHE = 'sm-golfo-v0512-cache';
-const ASSETS = ['./', './index.html', './styles.css', './app.js', './engine.js', './docx.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
+const CACHE = 'sm-golfo-v0513-cache';
+const ASSETS = ['./', './index.html', './styles.css', './app.js', './engine.js', './docx.js', './legacy.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting()));
 });

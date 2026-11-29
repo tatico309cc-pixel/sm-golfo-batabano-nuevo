@@ -1,4 +1,4 @@
-export const ENGINE_VERSION = '0.5.12';
+export const ENGINE_VERSION = '0.5.13';
 export const SECTORS = ['A','B','C','D','F'];
 export const BEAUFORT_MAX_KNOTS = Object.freeze({3:9.71,4:16,5:21}); // F3: 18 km/h ÷ 1.852 = 9.719… kn; se redondea hacia abajo por criterio conservador.
 export const ACCESS_CATALOG = Object.freeze([

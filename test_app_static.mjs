@@ -9,14 +9,17 @@ const sw = await readFile(new URL('../sw.js', import.meta.url), 'utf8');
 const css = await readFile(new URL('../styles.css', import.meta.url), 'utf8');
 const manifest = JSON.parse(await readFile(new URL('../manifest.webmanifest', import.meta.url), 'utf8'));
 const packageMeta = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
-assert.equal(packageMeta.version, '0.5.12', 'la versión del paquete debe coincidir con la candidata');
+assert.equal(packageMeta.version, '0.5.13', 'la versión del paquete debe coincidir con la candidata');
 
 assert.match(html, /<html lang="es">/);
 assert.match(html, /A · B · C · D · F/);
 assert.doesNotMatch(html, /Sector E/);
 assert.match(engine, /\['A','B','C','D','F'\]/);
 assert.match(app, /const DB_NAME = 'SM_GOLFO_BATABANO_VNEXT'/, 'la base debe conservar el nombre heredado de v0.4');
-assert.match(app, /const DB_VERSION = 1/);
+assert.match(app, /const DB_VERSION = 2/);
+assert.match(app, /const LEGACY_STORE = 'legacyWeatherRecords'/);
+assert.match(app, /migrateLegacyHistory/);
+assert.match(app, /mergeLegacyWeatherRecords/);
 assert.match(app, /const STORE = 'evaluations'/);
 assert.match(app, /Los duplicados|duplicado/);
 assert.match(app, /isValidImportedRecord/);
@@ -27,8 +30,9 @@ assert.match(app, /result\.accessResults\.every\(item =>/);
 assert.match(app, /result\.findings\.every\(item =>/);
 assert.match(app, /result\.incomplete\.every\(item => typeof item === 'string'\)/);
 assert.match(app, /escapeHtml\(record\.result\.classification/);
-assert.match(sw, /sm-golfo-v0512-cache/);
-assert.match(html, /versión candidata v0\.5\.12/);
+assert.match(sw, /sm-golfo-v0513-cache/);
+assert.match(sw, /'\.\/legacy\.js'/);
+assert.match(html, /versión candidata v0\.5\.13/);
 assert.doesNotMatch(html, /offline/i, 'la interfaz no debe prometer funcionamiento sin conexión no verificado');
 assert.match(html, /anexo de remolcadores utiliza F5 \(20 kn\) como hipótesis de cálculo/i, 'la hipótesis del anexo no debe confundirse con prohibición general');
 assert.match(manifest.name, /SM-GOLFO-BATABANÓ/);
@@ -44,7 +48,7 @@ const htmlIds = new Set(ids);
 const dynamicIds = new Set(['statusBadge', 'resultSummary', 'resultDetails', 'saveBtn', 'docxBtn', 'saveHint', 'historyCount', 'historyList', 'backupMessage', 'evaluationState']);
 for (const id of referencedIds) assert.ok(htmlIds.has(id) || dynamicIds.has(id), `El ID ${id} debe existir o declararse dinámico`);
 
-for (const asset of ['./styles.css', './app.js', './engine.js', './docx.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png']) {
+for (const asset of ['./styles.css', './app.js', './engine.js', './docx.js', './legacy.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png']) {
   assert.ok(existsSync(new URL('../' + asset.replace(/^\.\//, ''), import.meta.url)), `Activo ausente: ${asset}`);
 }
 assert.ok(existsSync(new URL('../CRITERIOS_NORMATIVOS.md', import.meta.url)), 'Debe existir trazabilidad normativa');
@@ -71,7 +75,7 @@ assert.match(app, /checkbox.checked = false/);
 assert.match(html, /Ningún sector aparece seleccionado inicialmente/);
 assert.match(html, /id="sectorToggleBtn" class="quiet">Marcar todos/);
 assert.match(app, /ADVERTENCIA: versión del motor no registrada/);
-assert.match(engine, /export const ENGINE_VERSION = '0\.5\.12'/);
+assert.match(engine, /export const ENGINE_VERSION = '0\.5\.13'/);
 assert.match(sw, /event.request.mode === 'navigate'/, 'solo las navegaciones deben recibir fallback HTML');
 assert.ok(engine.includes('ACCESS_CATALOG.find(item=>item.id===a.id)'), 'la regla local debe resolverse por ID de catálogo');
 assert.match(engine, /se comprobarán todos los valores conocidos/, 'los sectores duplicados no deben ocultar excedencias');

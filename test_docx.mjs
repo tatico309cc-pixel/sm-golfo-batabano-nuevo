@@ -34,7 +34,7 @@ try {
   execFileSync('python3', ['-c', 'import xml.etree.ElementTree as E,sys; E.fromstring(sys.stdin.read())'], {input:document});
   execFileSync('python3',['-c',`import zipfile,xml.etree.ElementTree as E,sys; z=zipfile.ZipFile(sys.argv[1]); [E.fromstring(z.read(n)) for n in ['[Content_Types].xml','_rels/.rels','word/styles.xml','word/_rels/document.xml.rels']]`,file],{stdio:'pipe'});
   assert.match(document, /SM-GOLFO-BATABANÓ/);
-  assert.match(document, /Versión del motor de evaluación: 0.5.12/);
+  assert.match(document, /Versión del motor de evaluación: 0.5.13/);
   assert.match(document, /Revisión del catálogo de accesos locales: CONFIRMADA/);
   assert.match(document, /Derrota recomendada: No aplica/);
   assert.match(document, /REPORTE DE EVALUACIÓN METEOROLÓGICA/);

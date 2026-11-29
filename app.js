@@ -1,10 +1,12 @@
 import { ENGINE_VERSION, SECTORS, ACCESS_CATALOG, BEAUFORT_MAX_KNOTS, ROUTES, ROUTE_VARIANTS, ROUTE_ACCESS_REQUIREMENTS, evaluate, makeRecord } from './engine.js';
 import { buildDocx } from './docx.js';
+import { isLegacyWeatherRecord, isLegacyWeatherWrapper, normalizeLegacyWeatherRecord, readLegacyDatabaseRecords, readLegacyLocalStorage } from './legacy.js';
 
 const $ = id => document.getElementById(id);
 const DB_NAME = 'SM_GOLFO_BATABANO_VNEXT'; // Mantener para conservar el historial de v0.4.
-const DB_VERSION = 1;
+const DB_VERSION = 2; // Agrega archivo heredado sin borrar la tienda evaluations existente.
 const STORE = 'evaluations';
+const LEGACY_STORE = 'legacyWeatherRecords';
 const VALID_STATUSES = ['PROHIBIDO', 'INCOMPLETO', 'RESTRICCIÓN', 'PRECAUCIÓN', 'SIN RESTRICCIÓN DETECTADA'];
 let db;
 let storageReady = false;
@@ -18,6 +20,7 @@ function openDB() {
     req.onupgradeneeded = () => {
       const d = req.result;
       if (!d.objectStoreNames.contains(STORE)) d.createObjectStore(STORE, { keyPath: 'id' });
+      if (!d.objectStoreNames.contains(LEGACY_STORE)) d.createObjectStore(LEGACY_STORE, { keyPath: 'id' });
     };
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);
@@ -45,6 +48,58 @@ function saveRecord(record) {
     transaction.onerror = () => reject(transaction.error || new Error('No se pudo guardar la evaluación.'));
     transaction.onabort = () => reject(transaction.error || new Error('Guardado abortado.'));
   });
+}
+function allLegacyRecords() {
+  if (!storageReady || !db) return Promise.reject(new Error(storageError || 'El almacenamiento local no está disponible.'));
+  return new Promise((resolve, reject) => {
+    const transaction = db.transaction(LEGACY_STORE, 'readonly');
+    const request = transaction.objectStore(LEGACY_STORE).getAll();
+    let records = [];
+    request.onsuccess = () => { records = request.result || []; };
+    request.onerror = () => reject(request.error);
+    transaction.oncomplete = () => resolve(records);
+    transaction.onerror = () => reject(transaction.error || request.error);
+    transaction.onabort = () => reject(transaction.error || new Error('Lectura del archivo histórico abortada.'));
+  });
+}
+function mergeLegacyWeatherRecords(records, origin = 'respaldo JSON importado', importedUnverified = true) {
+  if (!storageReady || !db) return Promise.reject(new Error(storageError || 'El almacenamiento local no está disponible.'));
+  return new Promise((resolve, reject) => {
+    const transaction = db.transaction(LEGACY_STORE, 'readwrite');
+    const store = transaction.objectStore(LEGACY_STORE);
+    const importedAt = new Date().toISOString();
+    const normalized = records.map((record, index) => normalizeLegacyWeatherRecord(record, index, importedAt, origin, importedUnverified)).filter(Boolean);
+    const rejected = records.length - normalized.length;
+    let added = 0;
+    let index = 0;
+    const next = () => {
+      if (index >= normalized.length) return;
+      const record = normalized[index++];
+      const request = store.get(record.id);
+      request.onsuccess = () => {
+        if (!request.result) {
+          store.add(record);
+          added++;
+        }
+        next();
+      };
+      request.onerror = () => transaction.abort();
+    };
+    next();
+    transaction.oncomplete = () => resolve({ added, rejected, duplicates: normalized.length - added });
+    transaction.onerror = () => reject(transaction.error || new Error('No se pudo conservar el historial anterior.'));
+    transaction.onabort = () => reject(transaction.error || new Error('Se canceló la conservación del historial anterior.'));
+  });
+}
+async function migrateLegacyHistory() {
+  let databaseRecords = [];
+  try { databaseRecords = await readLegacyDatabaseRecords(indexedDB); }
+  catch (error) { console.warn('No se pudo leer la base histórica v0.2.0:', error); }
+  const localRecords = readLegacyLocalStorage(window.localStorage);
+  const sourceRecords = [...databaseRecords, ...localRecords].filter(isLegacyWeatherRecord);
+  if (!sourceRecords.length) return 0;
+  const result = await mergeLegacyWeatherRecords(sourceRecords, 'migración local automática desde v0.2.0', false);
+  return result.added;
 }
 function isPlainObject(value) {
   return !!value && typeof value === 'object' && !Array.isArray(value);
@@ -418,9 +473,11 @@ async function renderHistory() {
     $('historyList').innerHTML = `<p class="danger">${escapeHtml(storageError || 'El almacenamiento local no está disponible.')}</p>`;
     return;
   }
-  let records;
-  try { records = await allRecords(); }
-  catch (error) {
+  let records, legacyRecords;
+  try {
+    records = await allRecords();
+    legacyRecords = await allLegacyRecords();
+  } catch (error) {
     storageReady = false;
     storageError = `Falló la lectura del historial local: ${error.message}. Guardado y respaldo quedan deshabilitados.`;
     db = null;
@@ -435,10 +492,19 @@ async function renderHistory() {
     return;
   }
   records.sort((a, b) => new Date(b.savedAt || b.result.evaluatedAt) - new Date(a.savedAt || a.result.evaluatedAt));
-  $('historyCount').textContent = records.length;
+  legacyRecords.sort((a, b) => new Date(b.record?.createdAt || b.record?.issuedAt || b.importedAt) - new Date(a.record?.createdAt || a.record?.issuedAt || a.importedAt));
+  $('historyCount').textContent = records.length + legacyRecords.length;
   const list = $('historyList');
-  if (!records.length) { list.innerHTML = '<p class="muted">Todavía no hay evaluaciones guardadas.</p>'; return; }
   list.innerHTML = '';
+  if (!records.length && !legacyRecords.length) {
+    list.innerHTML = '<p class="muted">Todavía no hay evaluaciones ni registros meteorológicos históricos.</p>';
+    return;
+  }
+  if (records.length) {
+    const heading = document.createElement('h3');
+    heading.textContent = 'Evaluaciones guardadas';
+    list.append(heading);
+  }
   for (const record of records) {
     const item = document.createElement('div');
     item.className = 'historyitem';
@@ -455,14 +521,37 @@ async function renderHistory() {
     item.querySelector('.reportHistory').addEventListener('click', () => downloadDocx(record, `SM_GOLFO_${safeFilename(record.input.vessel?.name)}_${date.replace(/[/:, ]/g, '-')}.docx`));
     list.append(item);
   }
+  if (legacyRecords.length) {
+    const heading = document.createElement('h3');
+    heading.textContent = `Registros meteorológicos heredados de v0.2.0 (${legacyRecords.length})`;
+    list.append(heading);
+    const note = document.createElement('p');
+    note.className = 'muted';
+    note.textContent = 'Estos partes se conservaron sin recalcular. No son evaluaciones de ruta y no deben utilizarse como autorización ni como conclusión meteorológica actual.';
+    list.append(note);
+    for (const entry of legacyRecords) {
+      const record = entry.record || {};
+      const item = document.createElement('div');
+      item.className = 'historyitem legacyhistoryitem';
+      const dateValue = record.createdAt || record.issuedAt || entry.importedAt;
+      const parsedDate = dateValue ? new Date(dateValue) : null;
+      const date = parsedDate && !Number.isNaN(parsedDate.getTime()) ? parsedDate.toLocaleString() : String(dateValue || 'Fecha no registrada');
+      const wind = record.windKnots !== undefined && record.windKnots !== null ? `${record.windKnots} kn` : (record.windBeaufort !== undefined ? `Beaufort ${record.windBeaufort}` : 'No registrado');
+      const sea = record.waveHeight !== undefined && record.waveHeight !== null ? `${record.waveHeight} m` : (record.seaDouglas !== undefined ? `Douglas ${record.seaDouglas}` : 'No registrado');
+      const provenance = entry.importedUnverified ? '<p class="danger">Importado desde JSON; autoría e integridad no autenticadas.</p>' : '<p class="muted">Recuperado del almacenamiento local anterior; contenido conservado sin recalcular.</p>';
+      item.innerHTML = `<div class="historyitemhead"><div><strong>${escapeHtml(record.source || 'Parte meteorológico histórico')}</strong><div class="muted">${escapeHtml(record.mode === 'demo' ? 'Escenario sintético — no es pronóstico' : 'Registro meteorológico anterior')} · ${escapeHtml(date)} · Sector ${escapeHtml(record.sector || 'No asignado')}</div></div><span class="status incomplete">NO EVALUADO</span></div><p class="muted">Viento: ${escapeHtml(wind)} · Estado de la mar: ${escapeHtml(sea)}</p><p class="muted">${escapeHtml(record.notes || 'Sin observaciones conservadas.')}</p>${provenance}<p class="danger">Registro v0.2.0 preservado sin evaluación de ruta, sin verificar vigencia y sin recalcular.</p>`;
+      list.append(item);
+    }
+  }
 }
 $('refreshHistory').addEventListener('click', renderHistory);
 $('exportBtn').addEventListener('click', async () => {
   try {
     const records = await allRecords();
-    const payload = { app: 'SM-GOLFO-BATABANÓ', formatVersion: 1, exportedAt: new Date().toISOString(), records };
+    const legacyRecords = await allLegacyRecords();
+    const payload = { app: 'SM-GOLFO-BATABANÓ', formatVersion: 2, exportedAt: new Date().toISOString(), records, legacyRecords };
     downloadBlob(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }), `SM_GOLFO_BATABANO_respaldo_${new Date().toISOString().slice(0, 10)}.json`);
-    $('backupMessage').textContent = `Respaldo exportado: ${records.length} registro(s).`;
+    $('backupMessage').textContent = `Respaldo exportado: ${records.length} evaluación(es) y ${legacyRecords.length} registro(s) meteorológico(s) heredado(s).`;
   } catch (error) { $('backupMessage').textContent = 'No se pudo exportar el respaldo: ' + error.message; }
 });
 $('importFile').addEventListener('change', async event => {
@@ -471,10 +560,17 @@ $('importFile').addEventListener('change', async event => {
   try {
     const payload = JSON.parse(await file.text());
     const records = Array.isArray(payload) ? payload : payload.records;
-    if (!Array.isArray(records)) throw new Error('El archivo no contiene una lista de evaluaciones válida.');
-    const { added, rejected } = await mergeRecords(records);
+    const extraLegacyRecords = !Array.isArray(payload) && Array.isArray(payload.legacyRecords) ? payload.legacyRecords : [];
+    if (!Array.isArray(records)) throw new Error('El archivo no contiene una lista de registros válida.');
+    const legacyInRecords = records.filter(record => isLegacyWeatherRecord(record) || isLegacyWeatherWrapper(record));
+    const evaluationRecords = records.filter(record => !isLegacyWeatherRecord(record) && !isLegacyWeatherWrapper(record));
+    const evaluationResult = await mergeRecords(evaluationRecords);
+    const legacyResult = await mergeLegacyWeatherRecords([...legacyInRecords, ...extraLegacyRecords], 'respaldo JSON importado', true);
+    const added = evaluationResult.added + legacyResult.added;
+    const rejected = evaluationResult.rejected + legacyResult.rejected;
+    const duplicates = (evaluationRecords.length - evaluationResult.added - evaluationResult.rejected) + legacyResult.duplicates;
     await renderHistory();
-    $('backupMessage').textContent = `Importación completada: ${added} registro(s) nuevo(s); ${records.length - added - rejected} duplicado(s) omitido(s); ${rejected} registro(s) inválido(s) rechazado(s). El historial existente no se borró.`;
+    $('backupMessage').textContent = `Importación completada: ${added} registro(s) nuevo(s); ${duplicates} duplicado(s) omitido(s); ${rejected} registro(s) inválido(s) rechazado(s). El historial existente no se borró.`;
   } catch (error) { $('backupMessage').textContent = 'Error de importación: ' + error.message; }
   finally { event.target.value = ''; }
 });
@@ -520,6 +616,11 @@ try {
   $('exportBtn').disabled = false;
   $('importFile').disabled = false;
   $('refreshHistory').disabled = false;
+  const migratedLegacyCount = await migrateLegacyHistory().catch(error => {
+    console.warn('No se pudo completar la migración del historial anterior:', error);
+    return 0;
+  });
+  if (migratedLegacyCount > 0) $('backupMessage').textContent = `Se recuperaron ${migratedLegacyCount} registro(s) meteorológico(s) heredado(s) de v0.2.0. El almacenamiento original se dejó intacto.`;
   await renderHistory();
   if (currentEvaluation) renderResult(currentEvaluation.input, currentEvaluation.result);
 } catch (error) {

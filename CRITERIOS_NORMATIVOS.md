@@ -1,4 +1,4 @@
-# Criterios normativos incorporados — SM-GOLFO-BATABANÓ v0.5.12
+# Criterios normativos incorporados — SM-GOLFO-BATABANÓ v0.5.13
 
 Documento de trazabilidad del subconjunto meteorológico automatizado. No constituye certificación jurídica de vigencia ni implementación exhaustiva de todas las restricciones del Libro de Calados.
 
@@ -54,7 +54,7 @@ La aplicación no descarga pronósticos oficiales ni emite órdenes administrati
 
 ## 6. Integridad de expedientes importados
 
-Los respaldos JSON no están firmados digitalmente. Al importar un registro nuevo, la aplicación lo conserva y marca como **importado no verificado** en el historial y en el DOCX. No se recalculan resultados históricos ni se presume autenticidad, integridad o correspondencia con la versión del motor declarada. Los registros importados deben cotejarse con el expediente original antes de usarse como evidencia. Los registros que ya estaban almacenados antes de v0.5.12 y no conservan marca de origen no pueden identificarse retroactivamente como importados.
+Los respaldos JSON no están firmados digitalmente. Al importar un registro nuevo, la aplicación lo conserva y marca como **importado no verificado** en el historial y en el DOCX. No se recalculan resultados históricos ni se presume autenticidad, integridad o correspondencia con la versión del motor declarada. Los registros importados deben cotejarse con el expediente original antes de usarse como evidencia. Los registros que ya estaban almacenados antes de v0.5.13 y no conservan marca de origen no pueden identificarse retroactivamente como importados.
 
 
 ## 7. Integridad de la evaluación de ruta (v0.5.12)
@@ -62,3 +62,8 @@ Los respaldos JSON no están firmados digitalmente. Al importar un registro nuev
 Para las tres opciones de travesía entre Nueva Gerona y Surgidero de Batabanó (completa o por sentido), el motor exige seleccionar la derrota recomendada del Art. 2 DSIM 5/2008. En ambas variantes exige Canal de entrada Siguanea, Canal de entrada Río Las Casas y Pasa de la Manteca. Solo para la Derrota Sudeste exige además Canal de Monterrey. La Derrota Noroeste utiliza Canal del Hacha; en el texto revisado del Libro de Calados 2026 no se identificó una regla meteorológica local específica para ese canal, por lo que se evalúa por los sectores conforme al Art. 4. Para la opción de operación en Cayo Largo exige el Fondeadero Internacional. Cada acceso obligatorio debe vincularse manualmente con un sector seleccionado y un viento válido.
 
 Los muelles/instalaciones (Cometas Sur/Norte, Manuel Porto Dapena y Ro/Ro) siguen siendo selecciones adicionales según la operación concreta. Para rutas no predefinidas, el operador debe revisar el catálogo y confirmar que seleccionó todos los accesos aplicables, incluso cuando no aplique ninguno. Esta confirmación no sustituye el juicio del Capitán, Práctico ni autoridad competente y no comprueba automáticamente la derrota real.
+
+
+## 8. Conservación del archivo meteorológico anterior (v0.5.13)
+
+Los partes de v0.2.0 se copian, cuando están disponibles en el mismo origen, desde IndexedDB `sm-golfo-batabano` / `records` o desde `localStorage['sm-golfo-records']` hacia `legacyWeatherRecords`. La copia no elimina el origen y no produce una evaluación de ruta. Los respaldos JSON antiguos se aceptan y se conservan como archivo **NO EVALUADO**; los importados se marcan como no autenticados. El respaldo nuevo incluye `records` y `legacyRecords`.

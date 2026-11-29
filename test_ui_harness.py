@@ -8,6 +8,7 @@ html=html.replace('<link rel="stylesheet" href="styles.css">', '<style>'+css+'</
 html=re.sub(r'<script type="module" src="app.js"></script>', '', html)
 engine=(root/'engine.js').read_text().replace('export ', '')
 docx=(root/'docx.js').read_text().replace('export ', '')
+legacy=(root/'legacy.js').read_text().replace('export ', '')
 docx=re.sub(r"^import .*?;\n", '', docx, flags=re.M)
 app=(root/'app.js').read_text()
 app=re.sub(r"^import .*?;\n", '', app, flags=re.M)
@@ -16,36 +17,36 @@ shim=r'''(() => {
   const dbs = new Map();
   function req() { return {result:undefined,error:null,onsuccess:null,onerror:null,onupgradeneeded:null}; }
   function dispatch(r, event) { setTimeout(()=>{ if (r['on'+event]) r['on'+event]({target:r}); },0); }
-  const indexedDB={open(name,version){
-    const r=req(); setTimeout(()=>{
-      let state=dbs.get(name); const fresh=!state;
-      if(!state){state={records:new Map(),storeExists:false,version};dbs.set(name,state);}
-      const db={
-        objectStoreNames:{contains(n){return n==='evaluations'&&state.storeExists;}},
-        createObjectStore(n){state.storeExists=true;return {};},
-        transaction(storeName,mode){
-          const tx={
-            error:null,oncomplete:null,onerror:null,onabort:null,
-            objectStore(){
-              return {
-                getAll(){const q=req();setTimeout(()=>{q.result=[...state.records.values()];dispatch(q,'success');},0);return q;},
-                get(id){const q=req();setTimeout(()=>{q.result=state.records.get(id);dispatch(q,'success');},0);return q;},
-                add(record){const q=req();setTimeout(()=>{if(state.records.has(record.id)){q.error=new Error('ConstraintError');dispatch(q,'error');tx.onerror&&tx.onerror({target:tx});return;}state.records.set(record.id,structuredClone(record));q.result=record.id;dispatch(q,'success');},0);return q;}
-              };
-            }
-          };
-          setTimeout(()=>tx.oncomplete&&tx.oncomplete({target:tx}),40);
-          return tx;
-        }
-      };
-      r.result=db;
-      if(fresh){r.onupgradeneeded&&r.onupgradeneeded({target:r});}
-      dispatch(r,'success');
-    },0);return r;
-  }};
+  const indexedDB={
+    databases: async () => [],
+    open(name,version){
+      const r=req(); setTimeout(()=>{
+        let state=dbs.get(name); const fresh=!state;
+        if(!state){state={version:version||1,stores:new Map()};dbs.set(name,state);}
+        const db={
+          objectStoreNames:{contains(n){return state.stores.has(n);}},
+          createObjectStore(n){const store=new Map();state.stores.set(n,store);return {};},
+          close(){},
+          transaction(storeName,mode){
+            const data=state.stores.get(storeName);
+            const tx={error:null,oncomplete:null,onerror:null,onabort:null,objectStore(){return {
+              getAll(){const q=req();setTimeout(()=>{q.result=data?[...data.values()]:[];dispatch(q,'success');},0);return q;},
+              get(id){const q=req();setTimeout(()=>{q.result=data?.get(id);dispatch(q,'success');},0);return q;},
+              add(record){const q=req();setTimeout(()=>{if(data.has(record.id)){q.error=new Error('ConstraintError');dispatch(q,'error');tx.onerror&&tx.onerror({target:tx});return;}data.set(record.id,structuredClone(record));q.result=record.id;dispatch(q,'success');},0);return q;}
+            };}};
+            setTimeout(()=>tx.oncomplete&&tx.oncomplete({target:tx}),40);
+            return tx;
+          }
+        };
+        r.result=db;
+        if(fresh){r.onupgradeneeded&&r.onupgradeneeded({target:r,oldVersion:0});}
+        dispatch(r,'success');
+      },0);return r;
+    }
+  };
   Object.defineProperty(window,'indexedDB',{value:indexedDB,configurable:true}); if(!crypto.randomUUID) crypto.randomUUID=()=>('test-'+Math.random().toString(16).slice(2)+'-'+Date.now());
 })();'''
-full=html+f'<script>{shim}</script><script type="module">{engine}\n{docx}\n{app}</script>'
+full=html+f'<script>{shim}</script><script type="module">{engine}\n{docx}\n{legacy}\n{app}</script>'
 with sync_playwright() as p:
     exe=shutil.which('chromium') or shutil.which('chromium-browser') or shutil.which('google-chrome')
     options={'headless':True,'args':['--no-sandbox','--disable-dev-shm-usage','--disable-gpu']}
@@ -143,7 +144,7 @@ with sync_playwright() as p:
     with page.expect_download() as dl3: page.locator('#exportBtn').click()
     backup=tmp/'backup.json'; dl3.value.save_as(backup)
     payload=json.loads(backup.read_text()); assert len(payload['records'])==2
-    assert all(r.get('engineVersion')=='0.5.12' and r['input'].get('engineVersion')=='0.5.12' and r['result'].get('engineVersion')=='0.5.12' for r in payload['records'])
+    assert all(r.get('engineVersion')=='0.5.13' and r['input'].get('engineVersion')=='0.5.13' and r['result'].get('engineVersion')=='0.5.13' for r in payload['records'])
     # Import into this test app: both duplicate records and one malformed record must be reported.
     import_path=tmp/'import.json'
     imported=json.loads(json.dumps(payload['records'][0])); imported['id']='imported-ui-test-record'; imported['importedUnverified']=False
@@ -206,6 +207,33 @@ with sync_playwright() as p:
     assert 'ADVERTENCIA: versión del motor no registrada' in page.locator('#historyList').inner_text()
     assert 'Derrota no registrada' in page.locator('#historyList').inner_text()
     assert 'no consta confirmación de revisión del catálogo' in page.locator('#historyList').inner_text()
+    # Import the original v0.2.0 weather-record backup: preserve as an archive,
+    # never synthesize a route evaluation or recalculate its old meteorology.
+    old_weather_record={
+        'id':'parte-v020-001','mode':'manual','source':'Centro de Pronósticos',
+        'issuedAt':'2026-11-10T06:00:00','validFrom':'2026-11-10T06:00:00','validTo':'2026-11-10T12:00:00',
+        'sector':'C','windDirection':'NE','windBeaufort':4,'windKnots':16,'seaDouglas':3,
+        'waveHeight':1.2,'waveDirection':'E','notes':'Parte histórico conservado','createdAt':'2026-11-10T06:05:00'
+    }
+    old_backup=tmp/'respaldo-v020.json'
+    old_backup.write_text(json.dumps({'application':'SM-GOLFO-BATABANÓ','version':'0.1.0','records':[old_weather_record]},ensure_ascii=False))
+    page.locator('#importFile').set_input_files(str(old_backup)); page.wait_for_function("document.querySelector('#historyCount').textContent === '6'")
+    assert '1 registro(s) nuevo(s)' in page.locator('#backupMessage').inner_text()
+    page.locator('[data-tab="history"]').click()
+    legacy_history=page.locator('#historyList').inner_text()
+    assert 'Registros meteorológicos heredados de v0.2.0 (1)' in legacy_history
+    assert 'Centro de Pronósticos' in legacy_history and 'Parte histórico conservado' in legacy_history
+    assert 'NO EVALUADO' in legacy_history and 'sin recalcular' in legacy_history
+    assert 'Importado desde JSON; autoría e integridad no autenticadas.' in legacy_history
+    # Reimporting the same legacy backup must not create a second archived item.
+    page.locator('#importFile').set_input_files(str(old_backup)); page.wait_for_function("document.querySelector('#backupMessage').textContent.includes('1 duplicado(s) omitido(s)')")
+    assert page.locator('#historyCount').inner_text()=='6'
+    page.locator('[data-tab="backup"]').click()
+    with page.expect_download() as legacy_export_dl: page.locator('#exportBtn').click()
+    legacy_export=tmp/'backup-with-v020.json'; legacy_export_dl.value.save_as(legacy_export)
+    legacy_payload=json.loads(legacy_export.read_text())
+    assert legacy_payload['formatVersion']==2 and len(legacy_payload['legacyRecords'])==1
+    assert legacy_payload['legacyRecords'][0]['record']['id']=='parte-v020-001'
     # Incomplete selected sector: must not be saveable, but report remains available.
     page.locator('[data-tab="evaluate"]').click()
     page.locator('#resetBtn').click()
@@ -279,5 +307,5 @@ with sync_playwright() as p:
     assert page.locator('.accessSelect:checked').count()==4
     assert not page.locator('.accessrow[data-id="bat_monterrey"] .accessSelect').is_checked()
     assert not errors, errors
-    print('PASS (UI smoke harness with in-memory IndexedDB shim): required vessel type/forecast provenance, route-required local accesses, manual sector links, explicit access-catalog review, route switching, status-specific messages, stale-result invalidation, caution evaluation, DOCX download/ZIP, save/history, history DOCX, local restriction, JSON export, import new/duplicate/invalid/nested-malformed, import provenance warning in history/DOCX, escaped untrusted metadata and legacy v0.4 records, incomplete-case DOCX, catamarán sin dimensiones, AB conocido que determina Especial y reinicio de controles. Real IndexedDB, Service Worker, HTTPS/offline and Android are not tested.')
+    print('PASS (UI smoke harness with in-memory IndexedDB shim): required vessel type/forecast provenance, route-required local accesses, manual sector links, explicit access-catalog review, route switching, status-specific messages, stale-result invalidation, caution evaluation, DOCX download/ZIP, save/history, history DOCX, local restriction, JSON export, import new/duplicate/invalid/nested-malformed, import provenance warning in history/DOCX, escaped untrusted metadata legacy v0.4 evaluations, preserved v0.2.0 weather archive/import/export, incomplete-case DOCX, catamarán sin dimensiones, AB conocido que determina Especial y reinicio de controles. Real IndexedDB, Service Worker, HTTPS/offline and Android are not tested.')
     context.close();browser.close()
